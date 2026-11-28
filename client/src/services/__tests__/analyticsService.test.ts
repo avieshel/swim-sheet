@@ -249,6 +249,17 @@ describe('analyticsService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('requests an idempotent insert so retried batches do not raise 23505', async () => {
+    analytics.track({ name: 'view_swimmers', properties: { swimmer_count: 1 } })
+    await drain()
+
+    const [calledUrl, init] = fetchMock.mock.calls[0]
+    expect(String(calledUrl)).toContain('analytics_events?on_conflict=event_id')
+    const headers = init?.headers as Record<string, string>
+    expect(headers.Prefer).toContain('resolution=ignore-duplicates')
+    expect(headers.Prefer).toContain('return=minimal')
+  })
+
   it('keeps the queue on systemic errors and retries with backoff', async () => {
     vi.useFakeTimers()
     fetchMock.mockResolvedValueOnce(errResponse(500, 'XX000'))

@@ -328,13 +328,16 @@ async function insertRows(
   const sentAt = Date.now()
   try {
     const ctx = await getFullDeviceContext()
-    const res = await fetch(`${url}${REST_TABLE_PATH}`, {
+    const res = await fetch(`${url}${REST_TABLE_PATH}?on_conflict=event_id`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         apikey: key,
         Authorization: `Bearer ${key}`,
-        Prefer: 'return=minimal',
+        // Idempotent insert: a retried batch that already landed is silently
+        // ignored server-side (ON CONFLICT (event_id) DO NOTHING) instead of
+        // failing with 23505. The 23505 path below stays as a safety net.
+        Prefer: 'return=minimal, resolution=ignore-duplicates',
       },
       body: JSON.stringify(rows.map(e => toRow(e, sentAt, ctx))),
       ...(keepalive ? { keepalive: true } : {}),

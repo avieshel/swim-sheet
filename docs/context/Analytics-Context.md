@@ -15,8 +15,12 @@ has been deleted).
 Events queue in localStorage (`swimsheet_analytics_queue`, capped at 500 — oldest dropped;
 overflow is counted in persisted health stats) and flush in batches of 50 to Supabase
 `analytics_events`. Delivery is at-least-once: every event carries a client-generated
-`event_id` (uuidv7, unique index via migration `20261004000002`) so a retried batch that
-already landed fails with `23505` and is treated as delivered.
+`event_id` (uuidv7, unique index via migration `20261004000002`). The insert is made
+**idempotent** by requesting `POST /rest/v1/analytics_events?on_conflict=event_id` with
+`Prefer: resolution=ignore-duplicates`, so a retried batch that already landed is silently
+ignored server-side (`ON CONFLICT (event_id) DO NOTHING`) instead of raising `23505`. The
+client still treats a `23505` response as delivered as a safety net for any path where the
+idempotent insert is not honored.
 
 Systemic failures keep the queue and retry with exponential backoff (30s base, 120s cap,
 4 attempts). HTTP 429 is treated as retryable throttling; when a `Retry-After` header is
