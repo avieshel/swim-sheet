@@ -482,4 +482,24 @@ describe('buildLibraryCandidates payload', () => {
       expect(ids[c.slug]).toBeTruthy()
     }
   })
+
+  it('skips library drills whose stroke is not supported rather than failing the request', async () => {
+    const good = fixtureDrills()
+    const bad: LibraryDrill = {
+      ...good[0],
+      id: 'lib-bad',
+      name: 'Broken Drill',
+      slug: 'broken-drill',
+      stroke: '',
+    }
+    vi.mocked(listLibraryDrills).mockResolvedValue([...good, bad])
+    const prepared = await prepareSessionDraft('x')
+    const candidates = prepared.context.libraryCandidates!
+    expect(candidates.find((c) => c.slug === 'broken-drill')).toBeUndefined()
+    expect(candidates.length).toBeGreaterThan(0)
+    // No candidate may carry an unsupported stroke.
+    for (const c of candidates) {
+      expect((defaultSessionDraftConfig.strokeValues as readonly string[]).includes(c.stroke)).toBe(true)
+    }
+  })
 })

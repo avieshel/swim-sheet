@@ -137,6 +137,12 @@ async function buildLibraryCandidates(): Promise<{
   const libraryDrillMap: Record<string, string> = {}
   for (const drill of ranked) {
     if (candidates.length >= defaultSessionDraftConfig.limits.maxLibraryCandidates) break
+    // Skip library drills whose stroke is not in the supported set. Old or
+    // synced rows can carry an empty or off-list stroke (the SQL column
+    // defaults to ''), which would fail the harness and reject the whole AI
+    // request. Dropping the offending candidate keeps generation working,
+    // mirroring how buildRecentSessions skips invalid drills.
+    if (!(defaultSessionDraftConfig.strokeValues as readonly string[]).includes(drill.stroke)) continue
     const rawItems = (drill.items && drill.items.length > 0)
       ? drill.items
       : [{ distance: drill.distance, stroke: drill.stroke, repeatCount: drill.repeatCount ?? 1 }]
