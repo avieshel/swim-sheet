@@ -213,9 +213,9 @@ export const AiSessionDraft: React.FC = () => {
                 id="ai-session-description"
                 value={raw}
                 onChange={(e) => setRaw(e.target.value)}
-                rows={6}
+                rows={8}
                 placeholder={t('aiDraft.descriptionPlaceholder')}
-                className="w-full min-h-36 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 font-body-md text-on-surface outline-none resize-y transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="w-full min-h-44 md:min-h-72 lg:min-h-[28rem] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 font-body-md text-on-surface outline-none resize-y transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
               <p className="text-caption text-on-surface-variant mt-2">
                 {t('aiDraft.privacyNote')}
@@ -251,8 +251,8 @@ export const AiSessionDraft: React.FC = () => {
                 id="ai-sanitized-prompt"
                 value={editedPrompt}
                 onChange={(e) => setEditedPrompt(e.target.value)}
-                rows={6}
-                className="w-full min-h-36 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 font-body-md text-on-surface outline-none resize-y transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+                rows={8}
+                className="w-full min-h-44 md:min-h-72 lg:min-h-[28rem] rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 font-body-md text-on-surface outline-none resize-y transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
               />
               <p className="text-caption text-on-surface-variant mt-2">
                 {t('aiDraft.sanitizedNote')}
