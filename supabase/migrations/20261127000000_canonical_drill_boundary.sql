@@ -47,7 +47,11 @@ where scope is null or visibility is null or (organization_id is not null and ow
 -- sync_pulse: include global canonical library drills for any authenticated
 -- member (they are readable by RLS). This keeps server-authoritative canonical
 -- catalog updates discoverable without per-org duplication.
-create or replace function public.sync_pulse(
+--
+-- The return type changed from jsonb to text[]; Postgres cannot alter a
+-- function's return type via CREATE OR REPLACE, so drop it first.
+drop function if exists public.sync_pulse(uuid, jsonb);
+create function public.sync_pulse(
   p_organization uuid,
   p_cursors jsonb
 )
