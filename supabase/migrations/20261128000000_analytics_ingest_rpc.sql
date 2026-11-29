@@ -12,6 +12,7 @@ set search_path = public
 as $$
 declare
   rec record;
+  v_constraint text;
 begin
   for rec in
     select value as e
@@ -46,7 +47,10 @@ begin
         rec.e->>'device_connection'
       );
     exception when unique_violation then
-      null;
+      get stacked diagnostics v_constraint = constraint_name;
+      if v_constraint is distinct from 'idx_analytics_events_event_id' then
+        raise;
+      end if;
     end;
   end loop;
 end;
