@@ -18,7 +18,7 @@ at-least-once: every event carries a client-generated `event_id` (uuidv7, unique
 migration `20261004000002`).
 
 - Client flush posts to `POST /rest/v1/rpc/ingest_analytics_events` with anon key + `Prefer: return=minimal`.
-- Server-side idempotency is provided by `public.ingest_analytics_events(jsonb)` doing `ON CONFLICT (event_id) DO NOTHING`.
+- Server-side idempotency is provided by `public.ingest_analytics_events(jsonb)` inserting rows individually and ignoring duplicate `event_id` via a per-row `unique_violation` catch (equivalent idempotent outcome to `ON CONFLICT (event_id) DO NOTHING`, without requiring conflict-target visibility/RLS SELECT).
 - RPC is `SECURITY INVOKER`, granted to anon/authenticated/service_role; anon keeps INSERT-only table privilege and no SELECT on `analytics_events`.
 - 23505 remains a client-side safety net for unexpected duplicate responses.
 

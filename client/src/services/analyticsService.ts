@@ -335,7 +335,7 @@ async function insertRows(
         apikey: key,
         Authorization: `Bearer ${key}`,
         // Idempotent insert is enforced server-side by
-        // ingest_analytics_events ON CONFLICT (event_id) DO NOTHING.
+        // ingest_analytics_events via per-row unique_violation catch on duplicate event_id.
         // The 23505 path below stays as a safety net.
         Prefer: 'return=minimal',
       },
