@@ -13,14 +13,14 @@ has been deleted).
 
 ## Delivery pipeline
 Events queue in localStorage (`swimsheet_analytics_queue`, capped at 500 — oldest dropped;
-overflow is counted in persisted health stats) and flush in batches of 50 to Supabase
-`analytics_events`. Delivery is at-least-once: every event carries a client-generated
-`event_id` (uuidv7, unique index via migration `20261004000002`). The insert is made
-**idempotent** by requesting `POST /rest/v1/analytics_events?on_conflict=event_id` with
-`Prefer: resolution=ignore-duplicates`, so a retried batch that already landed is silently
-ignored server-side (`ON CONFLICT (event_id) DO NOTHING`) instead of raising `23505`. The
-client still treats a `23505` response as delivered as a safety net for any path where the
-idempotent insert is not honored.
+overflow is counted in persisted health stats) and flush in batches of 50. Delivery is
+at-least-once: every event carries a client-generated `event_id` (uuidv7, unique index via
+migration `20261004000002`).
+
+- Client flush posts to `POST /rest/v1/rpc/ingest_analytics_events` with anon key + `Prefer: return=minimal`.
+- Server-side idempotency is provided by `public.ingest_analytics_events(jsonb)` doing `ON CONFLICT (event_id) DO NOTHING`.
+- RPC is `SECURITY INVOKER`, granted to anon/authenticated/service_role; anon keeps INSERT-only table privilege and no SELECT on `analytics_events`.
+- 23505 remains a client-side safety net for unexpected duplicate responses.
 
 Systemic failures keep the queue and retry with exponential backoff (30s base, 120s cap,
 4 attempts). HTTP 429 is treated as retryable throttling; when a `Retry-After` header is
