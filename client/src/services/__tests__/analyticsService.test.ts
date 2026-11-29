@@ -63,11 +63,15 @@ function deadLetter(): Array<{ event: Row; error_code: string }> {
 
 function sentRows(callIndex: number): Row[] {
   const call = fetchMock.mock.calls[callIndex]
-  return JSON.parse(String(call[1]?.body)) as Row[]
+  const body = JSON.parse(String(call[1]?.body)) as { events: Row[] }
+  return body.events
 }
 
 function allSentRows(): Row[] {
-  return fetchMock.mock.calls.flatMap((call) => JSON.parse(String(call[1]?.body)) as Row[])
+  return fetchMock.mock.calls.flatMap((call) => {
+    const body = JSON.parse(String(call[1]?.body)) as { events: Row[] }
+    return body.events
+  })
 }
 
 const fetchMock = vi.fn()
@@ -214,7 +218,8 @@ describe('analyticsService', () => {
     )
 
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
-      const rows = JSON.parse(String(init?.body)) as Row[]
+      const body = JSON.parse(String(init?.body)) as { events: Row[] }
+      const rows = body.events
       if (rows.length > 1) return errResponse(400, '23503')
       return rows[0].event_name === 'poison'
         ? errResponse(400, '23503')
@@ -249,15 +254,43 @@ describe('analyticsService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('requests an idempotent insert so retried batches do not raise 23505', async () => {
+  it('treats 23505 as delivered safety net for RPC ingest', async () => {
+    const before = analytics.getStats().eventsDelivered
+    fetchMock.mockResolvedValueOnce(errResponse(409, '23505'))
+    analytics.track({ name: 'app_opened' })
+    await drain()
+
+    expect(queued()).toHaveLength(0)
+    expect(deadLetter()).toHaveLength(0)
+    expect(analytics.getStats().eventsDelivered).toBe(before + 1)
+  })
+
+  it('posts analytics batches to the idempotent ingest RPC', async () => {
     analytics.track({ name: 'view_swimmers', properties: { swimmer_count: 1 } })
     await drain()
 
     const [calledUrl, init] = fetchMock.mock.calls[0]
-    expect(String(calledUrl)).toContain('analytics_events?on_conflict=event_id')
+    expect(String(calledUrl)).toContain('/rest/v1/rpc/ingest_analytics_events')
     const headers = init?.headers as Record<string, string>
-    expect(headers.Prefer).toContain('resolution=ignore-duplicates')
     expect(headers.Prefer).toContain('return=minimal')
+    expect(headers.Prefer).not.toContain('resolution=ignore-duplicates')
+    const body = JSON.parse(String(init?.body)) as { events: Row[] }
+    expect(Array.isArray(body.events)).toBe(true)
+    expect(body.events[0].event_name).toBe('view_swimmers')
+  })
+
+  it('sends the full batch as { events: [...] } to the ingest RPC', async () => {
+    analytics.track({ name: 'view_swimmers', properties: { swimmer_count: 1 } })
+    analytics.track({ name: 'view_sessions', properties: { template_count: 2, completed_run_count: 3 } })
+    await drain()
+
+    const bodies = fetchMock.mock.calls.map(
+      (call) => JSON.parse(String(call[1]?.body)) as { events: Row[] }
+    )
+    const events = bodies.flatMap((b) => b.events)
+    expect(events).toHaveLength(2)
+    expect(events.every((e) => typeof e.event_id === 'string')).toBe(true)
+    expect(bodies.every((b) => Array.isArray(b.events))).toBe(true)
   })
 
   it('keeps the queue on systemic errors and retries with backoff', async () => {
