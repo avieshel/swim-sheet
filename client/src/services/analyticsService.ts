@@ -21,7 +21,7 @@ const RETRY_MAX_ATTEMPTS = 4
 
 const APP_VERSION = import.meta.env.VITE_GIT_COMMIT?.slice(0, 7) || 'dev'
 const PLATFORM = 'pwa'
-const REST_TABLE_PATH = '/rest/v1/analytics_events'
+const REST_RPC_PATH = '/rest/v1/rpc/ingest_analytics_events'
 
 export interface TrackedEvent {
   name: string
@@ -328,18 +328,18 @@ async function insertRows(
   const sentAt = Date.now()
   try {
     const ctx = await getFullDeviceContext()
-    const res = await fetch(`${url}${REST_TABLE_PATH}?on_conflict=event_id`, {
+    const res = await fetch(`${url}${REST_RPC_PATH}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         apikey: key,
         Authorization: `Bearer ${key}`,
-        // Idempotent insert: a retried batch that already landed is silently
-        // ignored server-side (ON CONFLICT (event_id) DO NOTHING) instead of
-        // failing with 23505. The 23505 path below stays as a safety net.
-        Prefer: 'return=minimal, resolution=ignore-duplicates',
+        // Idempotent insert is enforced server-side by
+        // ingest_analytics_events ON CONFLICT (event_id) DO NOTHING.
+        // The 23505 path below stays as a safety net.
+        Prefer: 'return=minimal',
       },
-      body: JSON.stringify(rows.map(e => toRow(e, sentAt, ctx))),
+      body: JSON.stringify({ events: rows.map(e => toRow(e, sentAt, ctx)) }),
       ...(keepalive ? { keepalive: true } : {}),
     })
     if (res.ok) return { kind: 'ok', code: '', retryable: true }
