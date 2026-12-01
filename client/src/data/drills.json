@@ -346,5 +346,41 @@
     "description": "Freestyle arms with dolphin kick instead of flutter kick. Develops stroke rhythm and high-elbow catch timing.",
     "slug": "freestyle-with-dolphin-kicks",
     "popularity": 5
+  },
+  {
+    "name": "Chandelier",
+    "stroke": "freestyle",
+    "distance": 100,
+    "focus": "technique",
+    "labels": [
+      "recovery"
+    ],
+    "description": "Swim freestyle with high arms, shaking your fingertips at the top of recovery so the water droplets spray like a chandelier. Focus on a relaxed, high-elbow hand recovery.",
+    "slug": "chandelier",
+    "popularity": 5
+  },
+  {
+    "name": "Arm Drag",
+    "stroke": "freestyle",
+    "distance": 100,
+    "focus": "technique",
+    "labels": [
+      "recovery"
+    ],
+    "description": "Swim freestyle with a high elbow, keeping everything below the elbow in the water during recovery. Focus on relaxed hand recovery and forearm relaxation.",
+    "slug": "arm-drag",
+    "popularity": 5
+  },
+  {
+    "name": "Hand Drag",
+    "stroke": "freestyle",
+    "distance": 100,
+    "focus": "technique",
+    "labels": [
+      "recovery"
+    ],
+    "description": "Swim freestyle with a high elbow, dragging only the hand through the water during recovery. Focus on a relaxed hand recovery.",
+    "slug": "hand-drag",
+    "popularity": 5
   }
 ]
