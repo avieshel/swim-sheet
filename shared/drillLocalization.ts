@@ -98,4 +98,13 @@ export const DRILL_HEBREW: Record<string, DrillHebrewLocalization> = {
   'freestyle-with-dolphin-kicks': {
     heName: 'ידיים חתירה רגלים פרפר',
   },
+  'chandelier': {
+    heName: 'שנדליר',
+  },
+  'arm-drag': {
+    heName: 'אמות בתוך המים',
+  },
+  'hand-drag': {
+    heName: 'כפות ידיים במים',
+  },
 }
