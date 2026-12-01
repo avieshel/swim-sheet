@@ -148,7 +148,7 @@ describe('analyticsService', () => {
     expect(rows[0].event_id).toEqual(expect.any(String))
     expect(rows[0].event_id.length).toBeGreaterThan(0)
     expect(rows[0].session_id).toEqual(expect.any(String))
-    expect(rows[0].app_version).toBe('dev')
+    expect(rows[0].app_version).toMatch(/^[0-9a-f]{7}$/)
     expect(rows[0].platform).toBe('pwa')
     expect(rows[0].device_country).toBe('IL')
     expect(rows[0].device_language).toBe('en-US')
