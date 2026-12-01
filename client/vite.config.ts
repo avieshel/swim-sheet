@@ -8,6 +8,8 @@ import { execSync } from 'node:child_process'
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
 function getGitCommit(): string {
+  const envCommit = process.env.VITE_GIT_COMMIT?.trim() || process.env.GIT_COMMIT?.trim()
+  if (envCommit) return envCommit
   try {
     return execSync('git rev-parse HEAD', { encoding: 'utf-8' }).trim()
   } catch {

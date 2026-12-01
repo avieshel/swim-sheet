@@ -49,7 +49,8 @@ silently merge unrelated users' events into one bucket. Note the id is a client-
 grouping hint, not an identity: the anon insert policy is `with check (true)`, so
 `device_id` is fully attacker-controlled and must never gate access, quotas, or rate
 limits. Every event carries `session_id`, timestamps, timezone, and `app_version` (first 7
-chars of the build's git commit, `dev` fallback), plus device context: `device_country`
+chars of the build's git commit, `dev` fallback; `VITE_GIT_COMMIT`/`GIT_COMMIT` build
+env overrides git detection for Docker/CI builds), plus device context: `device_country`
 (2-letter code from the same-origin Cloudflare `/cdn-cgi/trace`, localStorage-cached for
 7 days, `null` on non-Cloudflare hosts), `device_language` (navigator.language),
 `device_os`, `device_type` (`mobile`|`tablet`|`desktop`), `device_screen` (`WxH`),

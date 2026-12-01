@@ -10,6 +10,8 @@ RUN npm ci
 
 # ---- Build client ----
 COPY client/ client/
+ARG VITE_GIT_COMMIT=
+ENV VITE_GIT_COMMIT=${VITE_GIT_COMMIT}
 RUN npm run build --prefix client
 
 # ---- Build server ----
