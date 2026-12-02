@@ -194,3 +194,12 @@ sign in.
 - Vitest imports from `vitest` (not jest)
 - Playwright imports from `@playwright/test`
 - No test utility/shared helper files — keep seed logic inline to maintain test independence
+- **Component tests that render tracked UI must mock `services/analyticsEvents`.**
+  CI's `quality` job injects real `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`
+  secrets, so an unmocked `analytics.track()` POSTs to the production
+  `ingest_analytics_events` RPC. Use a partial mock (`importOriginal`, override
+  only `analytics.track`) so the real `Events` factories stay intact. Fixed
+  2026-12-02 in `AiSessionDraft.test.tsx` and
+  `SessionPackageImportModal.test.tsx`; before that, every CI run produced
+  one-event `ai_draft_accepted` / `session_package_imported` rows with
+  `user_id NULL`, `timezone UTC`, and `app_version` = the CI merge commit.
