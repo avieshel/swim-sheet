@@ -9,6 +9,7 @@ const navigate = vi.fn()
 const prepareSessionDraft = vi.fn()
 const requestSessionDraftStream = vi.fn()
 const applySessionDraft = vi.fn()
+const mockAnalytics = vi.hoisted(() => ({ track: vi.fn() }))
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
@@ -18,6 +19,11 @@ vi.mock('react-router-dom', async () => {
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', is_anonymous: false }, status: 'signed_in' }),
 }))
+
+vi.mock('../../services/analyticsEvents', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/analyticsEvents')>()
+  return { ...actual, analytics: { track: mockAnalytics.track } }
+})
 
 vi.mock('../../api/sessionDraft', () => ({
   prepareSessionDraft: (...args: unknown[]) => prepareSessionDraft(...args),
@@ -73,6 +79,7 @@ async function generateDraft() {
 
 beforeEach(() => {
   navigate.mockReset()
+  mockAnalytics.track.mockClear()
   prepareSessionDraft.mockReset().mockResolvedValue(prepared)
   requestSessionDraftStream.mockReset().mockImplementation(async (_prepared, handlers) => {
     handlers.onDone({ outcome: 'draft', draft: sampleDraft })
@@ -105,6 +112,18 @@ describe('AiSessionDraft', () => {
     await user.click(await screen.findByRole('button', { name: /Save session/ }))
     await waitFor(() => expect(applySessionDraft).toHaveBeenCalledWith(sampleDraft, { libraryDrillMap: {}, slugToLibraryId: {} }))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sessions'))
+  })
+
+  it('records ai_draft_accepted with the drill count when the coach saves', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await generateDraft()
+    await user.click(await screen.findByRole('button', { name: /Save session/ }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/sessions'))
+    expect(mockAnalytics.track).toHaveBeenCalledWith({
+      name: 'ai_draft_accepted',
+      properties: { drill_count: 1 },
+    })
   })
 
   it('keeps the proposal and reports a target-save failure without navigating', async () => {

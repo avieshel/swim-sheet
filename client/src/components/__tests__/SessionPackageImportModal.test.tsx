@@ -8,9 +8,14 @@ const mockApi = vi.hoisted(() => ({
   importSessionPackage: vi.fn(),
 }))
 const mockFile = vi.hoisted(() => ({ readSessionPackageFile: vi.fn() }))
+const mockAnalytics = vi.hoisted(() => ({ track: vi.fn() }))
 
 vi.mock('../../api/sessionPackages', () => mockApi)
 vi.mock('../../utils/sessionPackageFile', () => mockFile)
+vi.mock('../../services/analyticsEvents', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/analyticsEvents')>()
+  return { ...actual, analytics: { track: mockAnalytics.track } }
+})
 
 import { SessionPackageImportModal } from '../SessionPackageImportModal'
 
@@ -136,6 +141,10 @@ describe('SessionPackageImportModal', () => {
     expect(mockApi.importSessionPackage).toHaveBeenCalledWith(packageData, 'Aerobic Set')
     await user.click(await screen.findByRole('button', { name: 'View session' }))
     expect(handlers.onViewSession).toHaveBeenCalledExactlyOnceWith('imported-session')
+    expect(mockAnalytics.track).toHaveBeenCalledWith({
+      name: 'session_package_imported',
+      properties: { drill_count: 1, source: 'file' },
+    })
   })
 
   it('reports a remote import failure without claiming success', async () => {
